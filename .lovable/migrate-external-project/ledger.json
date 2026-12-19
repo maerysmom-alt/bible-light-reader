@@ -17,8 +17,8 @@
     "capability": "records_public_content",
     "source": "Original Cloud: translations, verses, strongs, cross_refs, encyclopedia, manual books, hymns, quiz",
     "outcome": "migrate",
-    "status": "in_progress",
-    "next_action": "Copying public tables from the original backend through its public read access; verify counts"
+    "status": "verified",
+    "next_action": "18 translations, 66 books, all verses, 14197 Strong entries, 2946 people, 1274 places, 450 events, 35550 entity links, 280606 cross refs, 105 manual books, 2638 chapters copied with matching counts; reader and Strong page render. verse_strongs was empty at the source."
   },
   {
     "capability": "records_personal",
@@ -95,6 +95,6 @@
     "source": "build, routes, tests",
     "outcome": "migrate",
     "status": "in_progress",
-    "next_action": "Home, Bible reader and /auth render; Sign in reaches the hosted authorize page; signed-in flows unverified"
+    "next_action": "Home, Bible reader with verses, Strong page and /auth render; Sign in reaches the hosted authorize page; signed-in flows unverified"
   }
 ]
