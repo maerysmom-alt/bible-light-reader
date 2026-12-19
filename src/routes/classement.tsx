@@ -13,7 +13,7 @@ import { meditationTracks } from "@/lib/meditation-audio";
 const TITLE = "Utilisateurs les plus actifs — Bible Light";
 const DESC = "Classement Top 100 des utilisateurs les plus actifs avec note en pourcentage par jour, semaine, mois, trimestre, semestre et année.";
 
-export const Route = createFileRoute("/communaute")({
+export const Route = createFileRoute("/classement")({
   staticData: { sitemap: true },
   head: () => ({
     meta: [

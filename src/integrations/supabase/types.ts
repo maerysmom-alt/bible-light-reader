@@ -345,6 +345,160 @@ export type Database = {
           },
         ]
       }
+      communities: {
+        Row: {
+          avatar: string | null
+          created_at: string
+          description: string
+          id: string
+          invite_code: string
+          name: string
+          owner_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          avatar?: string | null
+          created_at?: string
+          description?: string
+          id?: string
+          invite_code: string
+          name: string
+          owner_id: string
+        }
+        Update: {
+          avatar?: string | null
+          created_at?: string
+          description?: string
+          id?: string
+          invite_code?: string
+          name?: string
+          owner_id?: string
+        }
+        Relationships: []
+      }
+      community_members: {
+        Row: {
+          avatar_url: string | null
+          community_id: string
+          display_name: string
+          joined_at: string
+          role: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          avatar_url?: string | null
+          community_id: string
+          display_name?: string
+          joined_at?: string
+          role?: string
+          user_id: string
+        }
+        Update: {
+          avatar_url?: string | null
+          community_id?: string
+          display_name?: string
+          joined_at?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_members_community_id_fkey"
+            columns: ["community_id"]
+            isOneToOne: false
+            referencedRelation: "communities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      community_messages: {
+        Row: {
+          avatar_url: string | null
+          body: string
+          community_id: string
+          created_at: string
+          display_name: string
+          id: string
+          kind: string
+          ref: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          avatar_url?: string | null
+          body: string
+          community_id: string
+          created_at?: string
+          display_name: string
+          id?: string
+          kind?: string
+          ref?: string | null
+          user_id: string
+        }
+        Update: {
+          avatar_url?: string | null
+          body?: string
+          community_id?: string
+          created_at?: string
+          display_name?: string
+          id?: string
+          kind?: string
+          ref?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_messages_community_id_fkey"
+            columns: ["community_id"]
+            isOneToOne: false
+            referencedRelation: "communities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      community_sessions: {
+        Row: {
+          code: string
+          community_id: string
+          id: string
+          kind: string
+          room_id: string
+          started_at: string
+          started_by: string
+          started_by_name: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          community_id: string
+          id?: string
+          kind: string
+          room_id: string
+          started_at?: string
+          started_by: string
+          started_by_name?: string
+        }
+        Update: {
+          code?: string
+          community_id?: string
+          id?: string
+          kind?: string
+          room_id?: string
+          started_at?: string
+          started_by?: string
+          started_by_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_sessions_community_id_fkey"
+            columns: ["community_id"]
+            isOneToOne: false
+            referencedRelation: "communities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cross_refs: {
         Row: {
           book: number
@@ -1576,9 +1730,26 @@ export type Database = {
       }
       call_sync: { Args: { p_avoid?: string; p_room: string }; Returns: Json }
       close_live_video: { Args: { p_peer: string }; Returns: boolean }
+      community_active_session: { Args: { p_community: string }; Returns: Json }
+      community_incoming: { Args: Record<PropertyKey, never>; Returns: Json }
+      community_invite: { Args: { p_code: string }; Returns: Json }
       community_stats_summary: { Args: { period?: string }; Returns: Json }
+      community_sync: {
+        Args: { p_after: string; p_community: string }
+        Returns: Json
+      }
       create_call_room: {
         Args: { p_listed: boolean; p_title: string }
+        Returns: Json
+      }
+      create_community: {
+        Args: {
+          p_avatar: string
+          p_description: string
+          p_name: string
+          p_user_avatar: string
+          p_user_name: string
+        }
         Returns: Json
       }
       create_live_room: {
@@ -1623,11 +1794,16 @@ export type Database = {
         Args: { p_avatar: string; p_code: string; p_name: string }
         Returns: string
       }
+      join_community: {
+        Args: { p_avatar: string; p_code: string; p_name: string }
+        Returns: string
+      }
       join_live_by_code: {
         Args: { p_code: string; p_name?: string }
         Returns: string
       }
       leave_call: { Args: { p_room: string }; Returns: boolean }
+      leave_community: { Args: { p_community: string }; Returns: boolean }
       list_open_calls: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1650,9 +1826,28 @@ export type Database = {
           title: string
         }[]
       }
+      manage_community_member: {
+        Args: { p_action: string; p_community: string; p_user: string }
+        Returns: boolean
+      }
       moderate_call: {
         Args: { p_action: string; p_room: string; p_user: string }
         Returns: boolean
+      }
+      my_communities: { Args: Record<PropertyKey, never>; Returns: Json }
+      post_community_message: {
+        Args: { p_body: string; p_community: string; p_kind: string }
+        Returns: Json
+      }
+      post_community_verse: {
+        Args: {
+          p_book: number
+          p_chapter: number
+          p_community: string
+          p_translation: string
+          p_verse: number
+        }
+        Returns: Json
       }
       publish_projection_frame: {
         Args: { p_frame: Json; p_id: string }
@@ -1700,6 +1895,10 @@ export type Database = {
         Args: { p_room: string; p_status: string }
         Returns: boolean
       }
+      start_community_session: {
+        Args: { p_community: string; p_kind: string; p_room: string }
+        Returns: Json
+      }
       start_projection_session: { Args: { p_frame: Json }; Returns: Json }
       stop_projection_session: { Args: { p_id: string }; Returns: boolean }
       strong_book_stats: {
@@ -1720,6 +1919,19 @@ export type Database = {
       touch_live_presence: {
         Args: { p_leave?: boolean; p_room: string; p_session: string }
         Returns: boolean
+      }
+      update_community: {
+        Args: {
+          p_avatar: string
+          p_community: string
+          p_description: string
+          p_name: string
+        }
+        Returns: boolean
+      }
+      user_community_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
       }
       write_live_video: {
         Args: { p_description: Json; p_peer: string }
