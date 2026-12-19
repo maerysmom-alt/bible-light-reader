@@ -95,3 +95,4 @@ use the editor.
 - Comprendre la Bible: disciplines in `src/lib/disciplines.ts`; `course` manual_books show only there.
 - Course visuals: `[[img:URL|alt]]` lines (`RichLesson`), skipped by speech; no PDFs.
 - Light film/Superbook: YouTube or owner Drive preview embeds (`films.ts`, `superbook.ts`).
+- Communauté (`src/lib/community.ts`) links existing call/live rooms through `community_sessions` and derives activity from the room, keeping one voice/broadcast implementation; writes use member-checked RPCs and shared verses are read server-side from `verses`.

@@ -53,7 +53,7 @@ function CommunityHub() {
       {!ready ? <LoaderCircle className="mx-auto animate-spin" /> : !user ? (
         <div className="text-center">
           <p className="text-muted-foreground">{t("community.signIn")}</p>
-          <Button asChild className="mt-4"><Link to="/auth" search={{ redirect: "/communaute" }}><LogIn />{t("projection.remoteSignIn")}</Link></Button>
+          <Button asChild className="mt-4"><Link to="/auth" search={{ redirect: "/communaute" }}><LogIn />{t("common.signin")}</Link></Button>
         </div>
       ) : list.isLoading ? <LoaderCircle className="mx-auto animate-spin" /> : !list.data?.length ? (
         <div className="rounded-xl border border-border bg-card p-5 text-center">

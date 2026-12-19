@@ -60,7 +60,7 @@ function CommunityRoom() {
         {ready && !user ? (
           <>
             <p className="mt-4 text-muted-foreground">{t("community.signIn")}</p>
-            <Button asChild className="mt-4"><Link to="/auth" search={{ redirect: `/communaute/${id}` }}><LogIn />{t("projection.remoteSignIn")}</Link></Button>
+            <Button asChild className="mt-4"><Link to="/auth" search={{ redirect: `/communaute/${id}` }}><LogIn />{t("common.signin")}</Link></Button>
           </>
         ) : missing ? (
           <div className="mt-6 space-y-4">

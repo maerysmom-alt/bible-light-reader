@@ -1,5 +1,12 @@
 # Roadmap
 
+- [x] Communauté (`/communaute`) : création avec image, lien d’invitation et adhésion en un clic, fil permanent (messages, requêtes de prière, versets tirés de la Bible enregistrée), membres et modérateurs, tiroir Démarrer (discussion vocale / culte en direct), bandeau de session épinglé, écran d’appel entrant avec sonnerie. Classement déplacé vers `/classement`. Six tests réussis ; création, messages, verset, discussion vocale, bandeau, appel entrant, lien d’invitation vérifiés avec le compte de test à 1280×1800 et 635×537. Culte en direct lancé depuis une communauté et échanges entre deux téléphones réels non testés ; site à republier, Android/Windows non reconstruits.
+- [ ] Communauté — sonnerie quand l’application est fermée : nécessite les notifications push (compte Firebase du propriétaire) et une nouvelle version Android.
+- [ ] Communauté — invités sur scène du culte en direct (demande « Monter en vidéo », 3 personnes à l’écran, couper/faire descendre).
+- [ ] Communauté — photos dans le fil : en attente de l’accord du propriétaire pour stocker les images des membres.
+- [ ] Communauté — capacité : appels fiables jusqu’à environ 30 personnes aujourd’hui ; 500 auditeurs et spectateurs illimités demandent un serveur de diffusion dédié.
+- [ ] Communauté — ondes animées selon le volume de la voix dans la mosaïque des appels ; suppression d’une communauté par son créateur.
+
 - [x] Passation du 19 décembre : répertoire de liens sourcés, annexes catalogue/sources anciennes, synthèse des conversations récentes et guide de reprise. Transcription littérale complète du chat récent non disponible ; limite explicitée dans la partie 4.
 
 - [ ] Appels & Réunions : quatrième bouton de Projection, création/code, grille, main levée en tête, couper tous les micros, retirer une personne (bloquée jusqu’à la fin), annonce des réunions ouvertes.
