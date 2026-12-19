@@ -98,4 +98,3 @@ use the editor.
 - Communauté (`src/lib/community.ts`) reuses call/live rooms via `community_sessions`; writes use member-checked RPCs, verses are read server-side.
 - Schema SQL lives in `supabase/migrations/`, applied unchanged so production replays it.
 - Community files: private `community-media` bucket; RPCs read the stored size/type, storage policies enforce membership and view-once.
-- New online backgrounds (`on-*`) are versioned as WebP in `public/bg-online/` and listed in `src/lib/bg-online.json` with relative paths; this keeps them portable through GitHub without account-bound asset storage (provenance in `scripts/backgrounds/`).
