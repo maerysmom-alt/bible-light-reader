@@ -1784,6 +1784,10 @@ export type Database = {
         Args: { p_community: string; p_role: string }
         Returns: boolean
       }
+      community_history_start: {
+        Args: { p_community: string; p_user: string }
+        Returns: string
+      }
       community_incoming: { Args: Record<PropertyKey, never>; Returns: Json }
       community_invite: { Args: { p_code: string }; Returns: Json }
       community_stats_summary: { Args: { period?: string }; Returns: Json }
