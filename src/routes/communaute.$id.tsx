@@ -2,8 +2,10 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, BookOpen, HandHeart, LoaderCircle, LogIn, Mic, MoreVertical, Paperclip, Pencil, Radio, Search, Send, Video, X } from "lucide-react";
+import { ArrowLeft, HandHeart, LoaderCircle, LogIn, Mic, MoreVertical, Paperclip, Pencil, Radio, Search, Send, Video, X } from "lucide-react";
+import { AttachmentSheet } from "@/components/community/AttachmentSheet";
 import { CommunityForm, type CommunityFormValues } from "@/components/community/CommunityForm";
+import { FileComposer, type PickedFile } from "@/components/community/FileComposer";
 import { GroupInfo } from "@/components/community/GroupInfo";
 import { MessageBubble } from "@/components/community/MessageBubble";
 import { PhotoViewer } from "@/components/community/PhotoViewer";
@@ -20,7 +22,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useCommunity } from "@/hooks/useCommunity";
 import { supabase } from "@/integrations/supabase/client";
 import { booksQuery } from "@/lib/bible";
-import { canEditInfo, canModerate, canPost, communityInviteUrl, dayKind, sameDay, type CommunityMessage } from "@/lib/community";
+import { attachmentKind, canEditInfo, canModerate, canPost, communityInviteUrl, dayKind, FILE_LIMITS, fileTooBig, formatBytes, sameDay, type CommunityMessage } from "@/lib/community";
 
 export const Route = createFileRoute("/communaute/$id")({
   staticData: { sitemap: false },
@@ -36,7 +38,7 @@ export const Route = createFileRoute("/communaute/$id")({
   component: CommunityRoom,
 });
 
-type Panel = "start" | "info" | "photo" | "verse" | "edit" | "leave" | null;
+type Panel = "attach" | "start" | "info" | "photo" | "verse" | "edit" | "leave" | null;
 
 function CommunityRoom() {
   const { t, locale } = useI18n();
@@ -44,13 +46,14 @@ function CommunityRoom() {
   const { user, ready } = useAuth();
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const { state, missing, send, sendVerse, edit, sendVoice, markOpened, reload } = useCommunity(id, user?.id);
+  const { state, missing, send, sendVerse, edit, sendVoice, sendFile, markOpened, reload } = useCommunity(id, user?.id);
   const books = useQuery(booksQuery).data;
   const [text, setText] = useState("");
   const [prayer, setPrayer] = useState(false);
   const [panel, setPanel] = useState<Panel>(null);
   const [editing, setEditing] = useState<CommunityMessage | null>(null);
   const [recording, setRecording] = useState(false);
+  const [picked, setPicked] = useState<PickedFile | null>(null);
   const [search, setSearch] = useState<string | null>(null);
   const thread = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -85,13 +88,19 @@ function CommunityRoom() {
   const membersLabel = t("community.members").replace("{n}", String(state.members));
   const needle = (search ?? "").trim().toLowerCase();
   const visible = needle
-    ? state.messages.filter((m) => m.kind !== "audio" && (m.body.toLowerCase().includes(needle) || m.display_name.toLowerCase().includes(needle)))
+    ? state.messages.filter((m) => m.kind !== "audio" && (m.body.toLowerCase().includes(needle) || (m.meta?.name ?? "").toLowerCase().includes(needle) || m.display_name.toLowerCase().includes(needle)))
     : state.messages;
   const dayLabel = (iso: string) => {
     const kind = dayKind(iso);
     return kind === "date" ? new Date(iso).toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric" }) : t(kind === "today" ? "community.today" : "community.yesterday");
   };
 
+  const pickFile = (file: File, asDocument: boolean) => {
+    const kind = asDocument ? "document" : attachmentKind(file.type);
+    // Photos are shrunk before sending, so only videos and documents are held to their size limit here.
+    if (kind !== "image" && fileTooBig(kind, file.size)) { toast.error(t("community.fileTooBig").replace("{max}", formatBytes(FILE_LIMITS[kind], locale))); return; }
+    setPicked({ file, kind });
+  };
   const stopEditing = () => { setEditing(null); setText(""); };
   const startEditing = (message: CommunityMessage) => { setEditing(message); setPrayer(false); setText(message.body); input.current?.focus(); };
   const submit = async (event: React.FormEvent) => {
@@ -219,13 +228,7 @@ function CommunityRoom() {
               <Input ref={input} value={text} maxLength={1000} onChange={(e) => setText(e.target.value)} className="border-0 bg-transparent px-1 shadow-none focus-visible:ring-0"
                 placeholder={prayer ? t("community.prayer") : t("community.messagePlaceholder")} aria-label={t("community.messagePlaceholder")} />
               {!editing && (
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild><Button type="button" size="icon" variant="ghost" className="rounded-full" aria-label={t("community.attach")}><Paperclip /></Button></DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" side="top">
-                    <DropdownMenuItem onSelect={() => setPanel("verse")}><BookOpen />{t("community.verse")}</DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => { setPrayer(true); input.current?.focus(); }}><HandHeart />{t("community.prayer")}</DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                <Button type="button" size="icon" variant="ghost" className="rounded-full" aria-label={t("community.attach")} onClick={() => setPanel("attach")}><Paperclip /></Button>
               )}
             </div>
             {text.trim() || editing
@@ -235,6 +238,9 @@ function CommunityRoom() {
         </div>
       )}
 
+      <AttachmentSheet open={panel === "attach"} onOpenChange={toggle("attach")} onFile={pickFile}
+        onVerse={() => setPanel("verse")} onPrayer={() => { setPrayer(true); input.current?.focus(); }} />
+      <FileComposer picked={picked} onClose={() => setPicked(null)} onSend={sendFile} />
       <StartSessionSheet open={panel === "start"} onOpenChange={toggle("start")} community={community} user={user} />
       <GroupInfo open={panel === "info"} onOpenChange={toggle("info")} community={community} role={role} members={state.members} myId={user.id}
         messages={state.messages} books={books} inviteUrl={url} inviteText={inviteText} canStart={moderator && !session}

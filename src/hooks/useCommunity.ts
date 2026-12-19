@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { isCommunityId, mergeMessages, syncCommunity, type CommunityMessage, type CommunitySnapshot, type VoiceClip } from "@/lib/community";
+import { isCommunityId, mergeMessages, syncCommunity, type CommunityMessage, type CommunitySnapshot, type FileDraft, type VoiceClip } from "@/lib/community";
 
 const SYNC_MS = 3000;
 type State = Omit<CommunitySnapshot, "community"> & { community: CommunitySnapshot["community"] & { avatar: string | null } };
@@ -78,6 +78,18 @@ export function useCommunity(id: string, userId: string | undefined) {
     if (error) throw error;
     add(data);
   }, [id, userId]);
+  const sendFile = useCallback(async (draft: FileDraft) => {
+    if (!userId) throw new Error("auth");
+    const path = `${id}/${userId}/${crypto.randomUUID()}.${draft.ext}`;
+    const uploaded = await supabase.storage.from("community-media").upload(path, draft.blob, { contentType: draft.blob.type || "application/octet-stream" });
+    if (uploaded.error) throw uploaded.error;
+    const { data, error } = await supabase.rpc("post_community_file", {
+      p_community: id, p_kind: draft.kind, p_path: path, p_name: draft.name, p_caption: draft.caption, p_view_once: draft.viewOnce,
+      p_width: draft.width ?? 0, p_height: draft.height ?? 0,
+    });
+    if (error) throw error;
+    add(data);
+  }, [id, userId]);
   /** A listen-once message that has been heard stays closed on this screen. */
   const markOpened = useCallback((messageId: string) => {
     setState((prev) => (prev ? { ...prev, messages: prev.messages.map((m) => (m.id === messageId ? { ...m, opened: true } : m)) } : prev));
@@ -85,5 +97,5 @@ export function useCommunity(id: string, userId: string | undefined) {
   /** After editing the group, reload the header and picture from scratch. */
   const reload = useCallback(async () => { loaded.current = false; last.current = null; await run.current(); }, []);
 
-  return { state, missing, send, sendVerse, edit, sendVoice, markOpened, reload };
+  return { state, missing, send, sendVerse, edit, sendVoice, sendFile, markOpened, reload };
 }

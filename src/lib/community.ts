@@ -11,10 +11,12 @@ export type CommunitySession = {
 };
 export type CommunityMessage = {
   id: string; user_id: string; display_name: string; avatar_url: string | null;
-  kind: "text" | "prayer" | "verse" | "audio"; body: string; ref: string | null; created_at: string;
+  kind: "text" | "prayer" | "verse" | "audio" | FileKind; body: string; ref: string | null; created_at: string;
   edited_at?: string | null; updated_at?: string; view_once?: boolean; opened?: boolean;
-  meta?: { seconds?: number; peaks?: number[] } | null;
+  meta?: { seconds?: number; peaks?: number[]; name?: string; size?: number; mime?: string; width?: number; height?: number } | null;
 };
+export type FileKind = "image" | "video" | "document";
+export type FileDraft = { kind: FileKind; blob: Blob; ext: string; name: string; caption: string; viewOnce: boolean; width?: number; height?: number };
 export type CommunityInfo = {
   id: string; name: string; description: string; avatar?: string | null; invite_code: string; owner_id: string;
   created_at?: string; only_admins_post?: boolean; members_edit_info?: boolean;
@@ -59,6 +61,54 @@ export function voiceAccess(message: Pick<CommunityMessage, "view_once" | "opene
   if (!message.view_once) return "play";
   if (mine) return "sent-once";
   return message.opened ? "opened" : "play";
+}
+
+/** Photos and videos follow the same once-only rule as voice messages. */
+export const mediaAccess = voiceAccess;
+
+const MB = 1024 * 1024;
+/** Largest file of each kind a member may share. */
+export const FILE_LIMITS: Record<FileKind, number> = { image: 8 * MB, video: 50 * MB, document: 25 * MB };
+
+/** Pictures and videos are shown in the thread; every other file is shared as a document. */
+export function attachmentKind(mime: string): FileKind {
+  if (/^image\/(jpeg|png|webp|gif|heic|heif|bmp)$/i.test(mime)) return "image";
+  return /^video\//i.test(mime) ? "video" : "document";
+}
+/** Only photos, videos and voice messages can be sent to be opened once; documents stay available. */
+export const canViewOnce = (kind: CommunityMessage["kind"]) => kind === "image" || kind === "video" || kind === "audio";
+export const fileTooBig = (kind: FileKind, bytes: number) => bytes > FILE_LIMITS[kind];
+
+/** The lower-case extension kept in the stored file name; unknown or odd endings become "bin". */
+export function fileExtension(name: string) {
+  const ext = /\.([A-Za-z0-9]{1,8})$/.exec(name.trim())?.[1]?.toLowerCase();
+  return ext ?? "bin";
+}
+export function formatBytes(bytes: number, locale = "fr") {
+  const unit = bytes >= MB ? "megabyte" : "kilobyte";
+  const value = bytes >= MB ? bytes / MB : Math.max(1, bytes / 1024);
+  return new Intl.NumberFormat(locale, { style: "unit", unit, maximumFractionDigits: bytes >= MB ? 1 : 0 }).format(value);
+}
+/** The line shown in lists for a message that is not plain text. */
+export function previewKey(kind: CommunityMessage["kind"]) {
+  return kind === "audio" ? "community.voiceMessage" : kind === "image" ? "community.photoLabel"
+    : kind === "video" ? "community.videoLabel" : kind === "document" ? "community.documentLabel" : null;
+}
+
+/** Shrinks a photo before sending: at most 1600 px on its long side, as a JPEG. */
+export async function prepareImage(file: Blob, max = 1600): Promise<{ blob: Blob; width: number; height: number }> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
+  const width = Math.max(1, Math.round(bitmap.width * scale)), height = Math.max(1, Math.round(bitmap.height * scale));
+  const canvas = document.createElement("canvas");
+  canvas.width = width; canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("canvas");
+  ctx.drawImage(bitmap, 0, 0, width, height);
+  bitmap.close();
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+  if (!blob) throw new Error("canvas");
+  return { blob, width, height };
 }
 
 export const VOICE_MAX_SECONDS = 300;

@@ -1894,6 +1894,19 @@ export type Database = {
       }
       my_communities: { Args: Record<PropertyKey, never>; Returns: Json }
       open_community_voice: { Args: { p_message: string }; Returns: boolean }
+      post_community_file: {
+        Args: {
+          p_caption: string
+          p_community: string
+          p_height: number
+          p_kind: string
+          p_name: string
+          p_path: string
+          p_view_once: boolean
+          p_width: number
+        }
+        Returns: Json
+      }
       post_community_message: {
         Args: { p_body: string; p_community: string; p_kind: string }
         Returns: Json

@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
-import { listMyCommunities, userAvatar } from "@/lib/community";
+import { listMyCommunities, previewKey, userAvatar, type CommunitySummary } from "@/lib/community";
 import { liveDisplayName } from "@/lib/live-chat";
 
 const TITLE = "Communauté — Bible Light";
@@ -30,6 +30,10 @@ export const Route = createFileRoute("/communaute/")({
 
 function CommunityHub() {
   const { t } = useI18n();
+  const previewText = (last: NonNullable<CommunitySummary["last"]>) => {
+    const key = previewKey(last.kind);
+    return key ? [t(key), last.body].filter(Boolean).join(" · ") : last.body;
+  };
   const { user, ready } = useAuth();
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -71,7 +75,7 @@ function CommunityHub() {
                 <span className="min-w-0">
                   <span className="block truncate font-semibold">{c.name}</span>
                   <span className="block truncate text-sm text-muted-foreground">
-                    {c.last ? `${c.last.display_name} : ${c.last.kind === "audio" ? t("community.voiceMessage") : c.last.body}` : t("community.members").replace("{n}", String(c.members))}
+                    {c.last ? `${c.last.display_name} : ${previewText(c.last)}` : t("community.members").replace("{n}", String(c.members))}
                   </span>
                 </span>
                 {c.session && (

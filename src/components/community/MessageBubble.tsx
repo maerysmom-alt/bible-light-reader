@@ -1,4 +1,6 @@
 import { HandHeart, MoreVertical } from "lucide-react";
+import { DocumentMessage } from "@/components/community/DocumentMessage";
+import { MediaMessage } from "@/components/community/MediaMessage";
 import { VoiceMessage } from "@/components/community/VoiceMessage";
 import { UserAvatar } from "@/components/profile/UserAvatar";
 import { Button } from "@/components/ui/button";
@@ -33,6 +35,11 @@ export function MessageBubble({ message, mine, books, onEdit, onOpened }: {
           <>
             <p className="scripture whitespace-pre-wrap break-words">{stripTags(message.body)}</p>
             <p className="mt-1 text-xs font-semibold text-gold">{refLabel(books, verse.book, verse.chapter, verse.verse, locale)} · {verse.translation.toUpperCase()}</p>
+          </>
+        ) : message.kind === "image" || message.kind === "video" || message.kind === "document" ? (
+          <>
+            {message.kind === "document" ? <DocumentMessage message={message} /> : <MediaMessage message={message} mine={mine} onOpened={onOpened} />}
+            {message.body && <p className="mt-1 whitespace-pre-wrap break-words">{message.body}</p>}
           </>
         ) : <p className="whitespace-pre-wrap break-words">{message.body}</p>}
         <p className="mt-0.5 text-right text-[11px] opacity-70">

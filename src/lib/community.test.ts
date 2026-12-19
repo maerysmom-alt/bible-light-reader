@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canEditInfo, canEditMessage, canPost, dayKind, formatDuration, isSpeaking, toPeaks, voiceAccess, voiceFormat, voiceLevel, canModerate, inviteUrl, memberActions, mergeMessages, nextRing, parseVerseRef, type CommunityMessage, type IncomingSession } from "./community";
+import { attachmentKind, canViewOnce, fileExtension, fileTooBig, mediaAccess, previewKey, canEditInfo, canEditMessage, canPost, dayKind, formatDuration, isSpeaking, toPeaks, voiceAccess, voiceFormat, voiceLevel, canModerate, inviteUrl, memberActions, mergeMessages, nextRing, parseVerseRef, type CommunityMessage, type IncomingSession } from "./community";
 
 const incoming = (id: string, code: string): IncomingSession => ({
   community_id: "c", name: "Assemblée", avatar: null,
@@ -108,5 +108,29 @@ describe("community rules", () => {
     expect(dayKind(new Date(2026, 11, 19, 0, 5).toISOString(), now)).toBe("today");
     expect(dayKind(new Date(2026, 11, 18, 23, 55).toISOString(), now)).toBe("yesterday");
     expect(dayKind(new Date(2026, 11, 10, 9, 0).toISOString(), now)).toBe("date");
+  });
+
+  it("opens a view-once photo or video a single time, never for its sender, and keeps documents available", () => {
+    expect(canViewOnce("image")).toBe(true);
+    expect(canViewOnce("video")).toBe(true);
+    expect(canViewOnce("document")).toBe(false);
+    expect(canViewOnce("text")).toBe(false);
+    expect(mediaAccess({ view_once: true, opened: false }, false)).toBe("play");
+    expect(mediaAccess({ view_once: true, opened: true }, false)).toBe("opened");
+    expect(mediaAccess({ view_once: true }, true)).toBe("sent-once");
+  });
+
+  it("sorts attachments into photos, videos and documents, within their size limits", () => {
+    expect(attachmentKind("image/jpeg")).toBe("image");
+    expect(attachmentKind("video/mp4")).toBe("video");
+    expect(attachmentKind("application/pdf")).toBe("document");
+    expect(attachmentKind("")).toBe("document");
+    expect(fileTooBig("document", 25 * 1024 * 1024)).toBe(false);
+    expect(fileTooBig("document", 25 * 1024 * 1024 + 1)).toBe(true);
+    expect(fileTooBig("video", 50 * 1024 * 1024 + 1)).toBe(true);
+    expect(fileExtension("Programme du culte.PDF")).toBe("pdf");
+    expect(fileExtension("sans-extension")).toBe("bin");
+    expect(previewKey("document")).toBe("community.documentLabel");
+    expect(previewKey("text")).toBeNull();
   });
 });
