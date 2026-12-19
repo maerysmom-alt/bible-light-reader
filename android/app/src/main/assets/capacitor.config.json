@@ -1,0 +1,13 @@
+{
+	"appId": "app.biblelight.app",
+	"appName": "BIBLE LIGHT",
+	"webDir": "capacitor-shell",
+	"server": {
+		"cleartext": false,
+		"androidScheme": "https"
+	},
+	"android": {
+		"allowMixedContent": false
+	},
+	"plugins": {}
+}

@@ -1,0 +1,100 @@
+[
+  {
+    "capability": "code",
+    "source": "github.com/Salomon2024-KMS/bible-light-c7858c2a",
+    "outcome": "migrate",
+    "status": "done",
+    "next_action": "App, android, capacitor-shell, scripts, docs copied; build OK; 249/250 tests pass (film-playlists count test was already stale in the source)"
+  },
+  {
+    "capability": "schema",
+    "source": "drizzle/migrations 0000-0022 (45 tables, RPCs, RLS)",
+    "outcome": "migrate",
+    "status": "done",
+    "next_action": "45 tables, RPCs and RLS applied to this Lovable Cloud (user_roles no longer references auth.users)"
+  },
+  {
+    "capability": "records_public_content",
+    "source": "Original Cloud: translations, verses, strongs, cross_refs, encyclopedia, manual books, hymns, quiz",
+    "outcome": "migrate",
+    "status": "in_progress",
+    "next_action": "Copying public tables from the original backend through its public read access; verify counts"
+  },
+  {
+    "capability": "records_personal",
+    "source": "Original Cloud: highlights, notes, journal, plans, AI threads, activity",
+    "outcome": "migrate",
+    "status": "pending",
+    "next_action": "Needs CSV export from original project"
+  },
+  {
+    "capability": "auth_identities",
+    "source": "Original Cloud auth (email OTP signup, password, Google)",
+    "outcome": "migrate",
+    "status": "pending",
+    "next_action": "Sign-in runs on hosted Lovable Auth pages (password, e-mail code, Google); existing accounts need a user export from the original project to be mapped"
+  },
+  {
+    "capability": "authorization",
+    "source": "user_roles + has_role/is_staff, admin-auth.server.ts",
+    "outcome": "migrate",
+    "status": "in_progress",
+    "next_action": "Schema recreated; grant admin role to owner's new account id after first sign-in"
+  },
+  {
+    "capability": "storage_files",
+    "source": "buckets meditation-audio, live-visuals",
+    "outcome": "migrate",
+    "status": "pending",
+    "next_action": "Buckets meditation-audio and live-visuals created; storage policies for live-visuals and audio files still to add; 560 CDN images/sounds re-uploaded"
+  },
+  {
+    "capability": "ai",
+    "source": "Lovable AI Gateway in api/chat.ts, translations",
+    "outcome": "preserve",
+    "status": "pending",
+    "next_action": "LOVABLE_API_KEY present; Light AI not yet exercised signed-in"
+  },
+  {
+    "capability": "email",
+    "source": "Lovable auth email templates + /lovable/email/auth webhook",
+    "outcome": "replace",
+    "status": "pending",
+    "next_action": "Hosted Lovable Auth pages send sign-in emails; old webhook unused"
+  },
+  {
+    "capability": "google_play_billing",
+    "source": "GOOGLE_PLAY_SERVICE_ACCOUNT_JSON",
+    "outcome": "preserve",
+    "status": "pending",
+    "next_action": "Premium currently disabled by owner; secret needed only if reactivated"
+  },
+  {
+    "capability": "external_keys",
+    "source": "YOUVERSION_DEVELOPER_TOKEN, RECAPTCHA_*, UNSPLASH_ACCESS_KEY, PEXELS_API_KEY",
+    "outcome": "preserve",
+    "status": "pending",
+    "next_action": "Request through secure secret form when verifying those features"
+  },
+  {
+    "capability": "android_shell",
+    "source": "android/, capacitor-shell/, scripts/build-mobile.py",
+    "outcome": "preserve",
+    "status": "pending",
+    "next_action": "Files copied; bundle still embeds old backend address and native Google sign-in deep link; rebuild after cutover"
+  },
+  {
+    "capability": "cutover",
+    "source": "biblelight.com, Play Store app app.biblelight.app",
+    "outcome": "none",
+    "status": "pending",
+    "next_action": "Decide with owner when the domain and Android app switch to this project"
+  },
+  {
+    "capability": "verification",
+    "source": "build, routes, tests",
+    "outcome": "migrate",
+    "status": "in_progress",
+    "next_action": "Home, Bible reader and /auth render; Sign in reaches the hosted authorize page; signed-in flows unverified"
+  }
+]

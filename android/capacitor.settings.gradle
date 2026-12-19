@@ -1,0 +1,10 @@
+// Plugins vendored in android/plugins so the project builds from a plain GitHub ZIP.
+include ':capacitor-android'
+project(':capacitor-android').projectDir = new File('plugins/capacitor-android')
+
+
+include ':capacitor-filesystem'
+project(':capacitor-filesystem').projectDir = new File('plugins/capacitor-filesystem')
+
+include ':capacitor-share'
+project(':capacitor-share').projectDir = new File('plugins/capacitor-share')
