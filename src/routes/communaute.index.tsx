@@ -40,6 +40,7 @@ function CommunityHub() {
     const { data, error } = await supabase.rpc("create_community", {
       p_name: values.name, p_description: values.description, p_avatar: values.avatar ?? "",
       p_user_name: liveDisplayName(user), p_user_avatar: userAvatar(user),
+      ...(values.photo ? { p_photo: values.photo } : {}),
     });
     const made = data as { id?: string } | null;
     if (error || !made?.id) throw error ?? new Error("create");
@@ -70,7 +71,7 @@ function CommunityHub() {
                 <span className="min-w-0">
                   <span className="block truncate font-semibold">{c.name}</span>
                   <span className="block truncate text-sm text-muted-foreground">
-                    {c.last ? `${c.last.display_name} : ${c.last.body}` : t("community.members").replace("{n}", String(c.members))}
+                    {c.last ? `${c.last.display_name} : ${c.last.kind === "audio" ? t("community.voiceMessage") : c.last.body}` : t("community.members").replace("{n}", String(c.members))}
                   </span>
                 </span>
                 {c.session && (

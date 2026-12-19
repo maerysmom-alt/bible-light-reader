@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canModerate, inviteUrl, memberActions, mergeMessages, nextRing, parseVerseRef, type CommunityMessage, type IncomingSession } from "./community";
+import { canEditInfo, canEditMessage, canPost, dayKind, formatDuration, isSpeaking, toPeaks, voiceAccess, voiceFormat, voiceLevel, canModerate, inviteUrl, memberActions, mergeMessages, nextRing, parseVerseRef, type CommunityMessage, type IncomingSession } from "./community";
 
 const incoming = (id: string, code: string): IncomingSession => ({
   community_id: "c", name: "Assemblée", avatar: null,
@@ -48,5 +48,65 @@ describe("community rules", () => {
     expect(parseVerseRef("43.3.16.ls1910")).toEqual({ book: 43, chapter: 3, verse: 16, translation: "ls1910" });
     expect(parseVerseRef("Jean 3:16")).toBeNull();
     expect(parseVerseRef(null)).toBeNull();
+  });
+
+  it("keeps a restricted group for its creator and moderators, and lets every member write otherwise", () => {
+    expect(canPost("member", false)).toBe(true);
+    expect(canPost("member", true)).toBe(false);
+    expect(canPost("moderator", true)).toBe(true);
+    expect(canPost("owner", true)).toBe(true);
+    expect(canPost(null, false)).toBe(false);
+  });
+
+  it("lets ordinary members edit the group only when the group allows it", () => {
+    expect(canEditInfo("member", false)).toBe(false);
+    expect(canEditInfo("member", true)).toBe(true);
+    expect(canEditInfo("moderator", false)).toBe(true);
+    expect(canEditInfo(null, true)).toBe(false);
+  });
+
+  it("lets only the author correct a written message, never a verse or a voice message", () => {
+    expect(canEditMessage({ user_id: "u", kind: "text" }, "u")).toBe(true);
+    expect(canEditMessage({ user_id: "u", kind: "prayer" }, "u")).toBe(true);
+    expect(canEditMessage({ user_id: "u", kind: "text" }, "other")).toBe(false);
+    expect(canEditMessage({ user_id: "u", kind: "verse" }, "u")).toBe(false);
+    expect(canEditMessage({ user_id: "u", kind: "audio" }, "u")).toBe(false);
+  });
+
+  it("plays a listen-once voice message a single time, and never for its author", () => {
+    expect(voiceAccess({ view_once: false }, false)).toBe("play");
+    expect(voiceAccess({ view_once: true, opened: false }, false)).toBe("play");
+    expect(voiceAccess({ view_once: true, opened: true }, false)).toBe("opened");
+    expect(voiceAccess({ view_once: true }, true)).toBe("sent-once");
+  });
+
+  it("shows nothing but a dot in silence and a bar when someone speaks", () => {
+    const silence = voiceLevel(new Uint8Array(512).fill(128));
+    const voice = voiceLevel(Uint8Array.from({ length: 512 }, (_, i) => (i % 2 ? 160 : 96)));
+    expect(isSpeaking(silence)).toBe(false);
+    expect(isSpeaking(voice)).toBe(true);
+  });
+
+  it("summarises a recording into a fixed wave and a readable duration", () => {
+    const peaks = toPeaks(Array.from({ length: 400 }, (_, i) => (i < 200 ? 0 : 1)), 40);
+    expect(peaks).toHaveLength(40);
+    expect(peaks[0]).toBe(0);
+    expect(peaks[39]).toBe(100);
+    expect(toPeaks([0.5, 0.25], 40)).toEqual([50, 25]);
+    expect(formatDuration(12)).toBe("0:12");
+    expect(formatDuration(125)).toBe("2:05");
+  });
+
+  it("picks a recording format the device supports", () => {
+    expect(voiceFormat(() => true)).toEqual({ mime: "audio/webm;codecs=opus", ext: "webm", type: "audio/webm" });
+    expect(voiceFormat((mime) => mime === "audio/mp4")?.ext).toBe("m4a");
+    expect(voiceFormat(() => false)).toBeNull();
+  });
+
+  it("labels thread days as today, yesterday or a date", () => {
+    const now = new Date(2026, 11, 19, 12, 0);
+    expect(dayKind(new Date(2026, 11, 19, 0, 5).toISOString(), now)).toBe("today");
+    expect(dayKind(new Date(2026, 11, 18, 23, 55).toISOString(), now)).toBe("yesterday");
+    expect(dayKind(new Date(2026, 11, 10, 9, 0).toISOString(), now)).toBe("date");
   });
 });

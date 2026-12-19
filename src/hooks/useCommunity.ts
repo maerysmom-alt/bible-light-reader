@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { isCommunityId, mergeMessages, syncCommunity, type CommunityMessage, type CommunitySnapshot } from "@/lib/community";
+import { isCommunityId, mergeMessages, syncCommunity, type CommunityMessage, type CommunitySnapshot, type VoiceClip } from "@/lib/community";
 
 const SYNC_MS = 3000;
 type State = Omit<CommunitySnapshot, "community"> & { community: CommunitySnapshot["community"] & { avatar: string | null } };
@@ -25,8 +25,11 @@ export function useCommunity(id: string, userId: string | undefined) {
       if (!active) return;
       if (!snapshot) { setMissing(true); setState(null); return; }
       loaded.current = true;
-      const newest = snapshot.messages[snapshot.messages.length - 1];
-      if (newest) last.current = newest.created_at;
+      // Corrections travel too, so the cursor follows the latest change rather than the latest message.
+      for (const m of snapshot.messages) {
+        const stamp = m.updated_at ?? m.created_at;
+        if (!last.current || Date.parse(stamp) > Date.parse(last.current)) last.current = stamp;
+      }
       setMissing(false);
       setState((prev) => ({
         ...snapshot,
@@ -59,8 +62,28 @@ export function useCommunity(id: string, userId: string | undefined) {
     if (error) throw error;
     add(data);
   }, [id]);
+  const edit = useCallback(async (messageId: string, body: string) => {
+    const { data, error } = await supabase.rpc("edit_community_message", { p_message: messageId, p_body: body });
+    if (error) throw error;
+    add(data);
+  }, []);
+  const sendVoice = useCallback(async (clip: VoiceClip) => {
+    if (!userId) throw new Error("auth");
+    const path = `${id}/${userId}/${crypto.randomUUID()}.${clip.ext}`;
+    const uploaded = await supabase.storage.from("community-media").upload(path, clip.blob, { contentType: clip.blob.type || "audio/webm" });
+    if (uploaded.error) throw uploaded.error;
+    const { data, error } = await supabase.rpc("post_community_voice", {
+      p_community: id, p_path: path, p_seconds: clip.seconds, p_peaks: clip.peaks, p_view_once: clip.viewOnce,
+    });
+    if (error) throw error;
+    add(data);
+  }, [id, userId]);
+  /** A listen-once message that has been heard stays closed on this screen. */
+  const markOpened = useCallback((messageId: string) => {
+    setState((prev) => (prev ? { ...prev, messages: prev.messages.map((m) => (m.id === messageId ? { ...m, opened: true } : m)) } : prev));
+  }, []);
   /** After editing the group, reload the header and picture from scratch. */
   const reload = useCallback(async () => { loaded.current = false; last.current = null; await run.current(); }, []);
 
-  return { state, missing, send, sendVerse, reload };
+  return { state, missing, send, sendVerse, edit, sendVoice, markOpened, reload };
 }

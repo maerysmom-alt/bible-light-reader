@@ -352,8 +352,11 @@ export type Database = {
           description: string
           id: string
           invite_code: string
+          members_edit_info: boolean
           name: string
+          only_admins_post: boolean
           owner_id: string
+          photo: string | null
         }
         ComputedFields: never
         Insert: {
@@ -362,8 +365,11 @@ export type Database = {
           description?: string
           id?: string
           invite_code: string
+          members_edit_info?: boolean
           name: string
+          only_admins_post?: boolean
           owner_id: string
+          photo?: string | null
         }
         Update: {
           avatar?: string | null
@@ -371,8 +377,11 @@ export type Database = {
           description?: string
           id?: string
           invite_code?: string
+          members_edit_info?: boolean
           name?: string
+          only_admins_post?: boolean
           owner_id?: string
+          photo?: string | null
         }
         Relationships: []
       }
@@ -412,6 +421,33 @@ export type Database = {
           },
         ]
       }
+      community_message_opens: {
+        Row: {
+          message_id: string
+          opened_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          message_id: string
+          opened_at?: string
+          user_id: string
+        }
+        Update: {
+          message_id?: string
+          opened_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_message_opens_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "community_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       community_messages: {
         Row: {
           avatar_url: string | null
@@ -419,10 +455,14 @@ export type Database = {
           community_id: string
           created_at: string
           display_name: string
+          edited_at: string | null
           id: string
           kind: string
+          meta: Json | null
           ref: string | null
+          updated_at: string
           user_id: string
+          view_once: boolean
         }
         ComputedFields: never
         Insert: {
@@ -431,10 +471,14 @@ export type Database = {
           community_id: string
           created_at?: string
           display_name: string
+          edited_at?: string | null
           id?: string
           kind?: string
+          meta?: Json | null
           ref?: string | null
+          updated_at?: string
           user_id: string
+          view_once?: boolean
         }
         Update: {
           avatar_url?: string | null
@@ -442,10 +486,14 @@ export type Database = {
           community_id?: string
           created_at?: string
           display_name?: string
+          edited_at?: string | null
           id?: string
           kind?: string
+          meta?: Json | null
           ref?: string | null
+          updated_at?: string
           user_id?: string
+          view_once?: boolean
         }
         Relationships: [
           {
@@ -1729,8 +1777,13 @@ export type Database = {
         Returns: string
       }
       call_sync: { Args: { p_avoid?: string; p_room: string }; Returns: Json }
+      can_read_community_media: { Args: { p_name: string }; Returns: boolean }
       close_live_video: { Args: { p_peer: string }; Returns: boolean }
       community_active_session: { Args: { p_community: string }; Returns: Json }
+      community_can_post: {
+        Args: { p_community: string; p_role: string }
+        Returns: boolean
+      }
       community_incoming: { Args: Record<PropertyKey, never>; Returns: Json }
       community_invite: { Args: { p_code: string }; Returns: Json }
       community_stats_summary: { Args: { period?: string }; Returns: Json }
@@ -1747,6 +1800,7 @@ export type Database = {
           p_avatar: string
           p_description: string
           p_name: string
+          p_photo?: string
           p_user_avatar: string
           p_user_name: string
         }
@@ -1772,6 +1826,10 @@ export type Database = {
           p_user: string
         }
         Returns: boolean
+      }
+      edit_community_message: {
+        Args: { p_body: string; p_message: string }
+        Returns: Json
       }
       has_role: {
         Args: {
@@ -1835,6 +1893,7 @@ export type Database = {
         Returns: boolean
       }
       my_communities: { Args: Record<PropertyKey, never>; Returns: Json }
+      open_community_voice: { Args: { p_message: string }; Returns: boolean }
       post_community_message: {
         Args: { p_body: string; p_community: string; p_kind: string }
         Returns: Json
@@ -1846,6 +1905,16 @@ export type Database = {
           p_community: string
           p_translation: string
           p_verse: number
+        }
+        Returns: Json
+      }
+      post_community_voice: {
+        Args: {
+          p_community: string
+          p_path: string
+          p_peaks: Json
+          p_seconds: number
+          p_view_once: boolean
         }
         Returns: Json
       }
@@ -1887,6 +1956,14 @@ export type Database = {
         Args: { p_hand: boolean; p_mic: boolean; p_room: string }
         Returns: boolean
       }
+      set_community_permissions: {
+        Args: {
+          p_community: string
+          p_members_edit_info: boolean
+          p_only_admins_post: boolean
+        }
+        Returns: boolean
+      }
       set_live_regie: {
         Args: { p_on: boolean; p_room: string; p_user: string }
         Returns: boolean
@@ -1926,6 +2003,7 @@ export type Database = {
           p_community: string
           p_description: string
           p_name: string
+          p_photo?: string
         }
         Returns: boolean
       }

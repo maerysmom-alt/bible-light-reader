@@ -11,9 +11,15 @@ export type CommunitySession = {
 };
 export type CommunityMessage = {
   id: string; user_id: string; display_name: string; avatar_url: string | null;
-  kind: "text" | "prayer" | "verse"; body: string; ref: string | null; created_at: string;
+  kind: "text" | "prayer" | "verse" | "audio"; body: string; ref: string | null; created_at: string;
+  edited_at?: string | null; updated_at?: string; view_once?: boolean; opened?: boolean;
+  meta?: { seconds?: number; peaks?: number[] } | null;
 };
-export type CommunityInfo = { id: string; name: string; description: string; avatar?: string | null; invite_code: string; owner_id: string };
+export type CommunityInfo = {
+  id: string; name: string; description: string; avatar?: string | null; invite_code: string; owner_id: string;
+  created_at?: string; only_admins_post?: boolean; members_edit_info?: boolean;
+};
+export type VoiceClip = { blob: Blob; ext: string; seconds: number; peaks: number[]; viewOnce: boolean };
 export type CommunitySummary = {
   id: string; name: string; avatar: string | null; role: CommunityRole; members: number;
   session: CommunitySession | null;
@@ -31,6 +37,83 @@ export const isCommunityId = (value: string) => UUID.test(value);
 /** Only the creator and the moderators may start a voice discussion or a live service. */
 export function canModerate(role: CommunityRole | null | undefined) {
   return role === "owner" || role === "moderator";
+}
+
+/** A restricted group keeps the thread for its creator and moderators; otherwise every member writes. */
+export function canPost(role: CommunityRole | null | undefined, onlyAdmins: boolean | undefined) {
+  return Boolean(role) && (!onlyAdmins || canModerate(role));
+}
+
+/** Name, picture and description: the creator and moderators, or every member when the group allows it. */
+export function canEditInfo(role: CommunityRole | null | undefined, membersEdit: boolean | undefined) {
+  return canModerate(role) || Boolean(role && membersEdit);
+}
+
+/** Only the author corrects a written message; verses and voice messages are never rewritten. */
+export function canEditMessage(message: Pick<CommunityMessage, "user_id" | "kind">, userId: string | undefined) {
+  return Boolean(userId) && message.user_id === userId && (message.kind === "text" || message.kind === "prayer");
+}
+
+/** A listen-once voice message is never replayed: not by its author, not by someone who already opened it. */
+export function voiceAccess(message: Pick<CommunityMessage, "view_once" | "opened">, mine: boolean): "play" | "sent-once" | "opened" {
+  if (!message.view_once) return "play";
+  if (mine) return "sent-once";
+  return message.opened ? "opened" : "play";
+}
+
+export const VOICE_MAX_SECONDS = 300;
+export const VOICE_PEAKS = 40;
+/** Below this level the recorder shows a quiet dot; above it, a bar that follows the voice. */
+export const isSpeaking = (level: number) => level >= 0.08;
+
+/** Microphone samples (-1..1 around silence, as bytes) to a 0..1 loudness. */
+export function voiceLevel(samples: ArrayLike<number>) {
+  let sum = 0;
+  for (let i = 0; i < samples.length; i++) { const x = ((samples[i] ?? 128) - 128) / 128; sum += x * x; }
+  return samples.length ? Math.min(1, Math.sqrt(sum / samples.length) * 4) : 0;
+}
+
+/** The whole recording squeezed into a fixed number of bars (0..100), stored with the message. */
+export function toPeaks(levels: number[], count = VOICE_PEAKS): number[] {
+  if (!levels.length) return [];
+  const size = Math.max(1, levels.length / count);
+  const peaks: number[] = [];
+  for (let i = 0; i < Math.min(count, levels.length); i++) {
+    let top = 0;
+    for (let j = Math.floor(i * size); j < Math.max(Math.floor(i * size) + 1, Math.floor((i + 1) * size)); j++) top = Math.max(top, levels[j] ?? 0);
+    peaks.push(Math.round(Math.min(1, top) * 100));
+  }
+  return peaks;
+}
+
+export function formatDuration(seconds: number) {
+  const total = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+}
+
+const VOICE_FORMATS = [["audio/webm;codecs=opus", "webm"], ["audio/mp4", "m4a"], ["audio/ogg;codecs=opus", "ogg"]] as const;
+/** The first recording format this device can produce. */
+export function voiceFormat(supported: (mime: string) => boolean) {
+  for (const [mime, ext] of VOICE_FORMATS) if (supported(mime)) return { mime, ext, type: mime.split(";")[0] ?? mime };
+  return null;
+}
+
+/** Day separators of the thread: today, yesterday, or a full date. */
+export function dayKind(iso: string, now = new Date()): "today" | "yesterday" | "date" {
+  const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const diff = Math.round((day(now) - day(new Date(iso))) / 86400000);
+  return diff === 0 ? "today" : diff === 1 ? "yesterday" : "date";
+}
+export function sameDay(a: string, b: string) {
+  const x = new Date(a), y = new Date(b);
+  return x.getFullYear() === y.getFullYear() && x.getMonth() === y.getMonth() && x.getDate() === y.getDate();
+}
+
+/** A stable colour per member, so names are told apart in the thread. */
+export function nameHue(id: string) {
+  let h = 0;
+  for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 360;
+  return h;
 }
 
 /** What one member may do to another: the creator names moderators, moderators only remove ordinary members. */
@@ -82,7 +165,7 @@ export function userAvatar(user: Pick<User, "user_metadata"> | null | undefined)
   return /^https:\/\//.test(pic) && pic.length <= 500 ? pic : "";
 }
 
-/** Shrinks a chosen picture to a small square so the group image travels with the group itself. */
+/** Shrinks a chosen picture to a square: a small one for lists, a larger one for the full-screen view. */
 export async function imageToAvatar(file: File, size = 128): Promise<string> {
   const bitmap = await createImageBitmap(file);
   const side = Math.min(bitmap.width, bitmap.height);
@@ -120,4 +203,11 @@ export async function listCommunityMembers(id: string): Promise<CommunityMember[
   if (error) throw error;
   const rank: Record<string, number> = { owner: 0, moderator: 1, member: 2 };
   return (data as CommunityMember[]).sort((a, b) => (rank[a.role] ?? 3) - (rank[b.role] ?? 3));
+}
+
+/** The large group picture is fetched only when someone opens it. */
+export async function loadCommunityPhoto(id: string): Promise<string | null> {
+  const { data, error } = await supabase.from("communities").select("photo, avatar").eq("id", id).maybeSingle();
+  if (error) throw error;
+  return data?.photo ?? data?.avatar ?? null;
 }
