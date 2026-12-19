@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Comprendre la Bible, lot 1 : 27 cours intégrés dans 23 disciplines (texte en chapitres, 256 visuels, encadrés, « Cours 1/2/3 » quand une discipline a plusieurs cours). Ouverture des disciplines, numérotation, images, encadrés et absence des cours dans le Manuel vérifiées dans l’aperçu à 1280×1800. Relecture intégrale des textes non faite ; les deux documents passés en reconnaissance de texte (Frame, Meynet) et l’article « Filiation adoptive » sont découpés par pages, sans titres de chapitres. Site à republier ; Android/Windows non reconstruits.
+- [ ] Comprendre la Bible, lot 2 : PDF restants listés dans `scripts/courses/README.md` (très gros livres, deux livres numérisés en images, divers) ; 13 disciplines encore sans cours.
+
 - [x] Communauté (`/communaute`) : création avec image, lien d’invitation et adhésion en un clic, fil permanent (messages, requêtes de prière, versets tirés de la Bible enregistrée), membres et modérateurs, tiroir Démarrer (discussion vocale / culte en direct), bandeau de session épinglé, écran d’appel entrant avec sonnerie. Classement déplacé vers `/classement`. Six tests réussis ; création, messages, verset, discussion vocale, bandeau, appel entrant, lien d’invitation vérifiés avec le compte de test à 1280×1800 et 635×537. Culte en direct lancé depuis une communauté et échanges entre deux téléphones réels non testés ; site à republier, Android/Windows non reconstruits.
 - [ ] Communauté — sonnerie quand l’application est fermée : nécessite les notifications push (compte Firebase du propriétaire) et une nouvelle version Android.
 - [ ] Communauté — invités sur scène du culte en direct (demande « Monter en vidéo », 3 personnes à l’écran, couper/faire descendre).
