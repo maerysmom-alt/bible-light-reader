@@ -10,13 +10,20 @@ Source : dossier Drive `1V46Krjb-bjDl7fQOuymlNx1x4tK0bPwA` (50 PDF). Aucun PDF n
 
 Réglages utiles d'un fichier `configs/<slug>.json` : `chapter` (`tiers`, `re`, `pages`, `at`), `skip`, `columns`, `sidebar` (encadrés en marge → blocs `> `), `mode` (`text`, `ocr`, `slides`, `pageimg`), `merge_below`, `dropch`, `keeprun`, `strip`.
 
+Autres réglages : `chapter.at` (page → titre, tiré du sommaire intégré du PDF), `fakespaces` (espaces parasites de césure), `dehyph`, `ytol` (titres en petites capitales), `colsplit: "auto"` (numérisations au cadre mobile), `imgminh`, `rename`.
+
 ## État au 19 décembre 2026
 
-Intégrés (27 cours, 23 disciplines) : voir `configs/`.
+Intégrés : 46 cours dans 30 disciplines (27 du lot 1, 19 du lot 2), voir `configs/`.
 
-Restent à intégrer :
-- Très gros livres : ABC de théologie chrétienne (Ryrie, 5 320 p.), Introduction à la théologie (Paul Enns, 1 877 p.), 1 kilo de culture générale (1 765 p.), Lectures de la Bible Ier-XVe siècle (657 p.), Introduction à la théologie chrétienne (Wiley, 499 p.), Symboles bibliques (Cocagnac, 401 p.).
-- Livres numérisés en images, à passer en reconnaissance de texte : Esquisse de théologie biblique (516 p.), Manuel d'archéologie chrétienne (Leclercq, 606 p.).
-- Divers : Les expressions de la Bible (90 p.), Bulletin Dei Verbum 108-109 (67 p., mise en page magazine), Directives Sources chrétiennes (104 p.), extraits Numilog (Vaganay, Barrois, Léon-Dufour), extrait « Archéologie de la Bible hébraïque », fiche de cours Louvain (3 p.), FP-2020press (illisible tel quel).
-- Déjà présents avant ce lot : Focant (2 exemplaires identiques), Jean Ollé, Hermineutique-B, Interprétation biblique, Critique textuelle (Massaux).
-- Disciplines encore sans cours : syntaxe, étymologie, lexicographie, pragmatique, théologie biblique, théologie systématique, théologie historique, démonologie, catéchèse, parénèse, archéologie, chronologie, sociologie.
+Lot 2 : ABC de théologie chrétienne (Ryrie, pages 5-608 ; le reste du PDF n'est que des renvois de versets), Introduction à la théologie (Enns) découpée en cinq cours selon ses cinq parties, Esquisse de théologie biblique (Thiessen, reconnaissance de texte), Wiley, Lectures de la Bible (Mellerin), Symboles bibliques (Cocagnac), Expressions de la Bible, Manuel d'archéologie chrétienne (Leclercq), extraits Vaganay / Barrois / Léon-Dufour / Lemardelé, Bulletin Dei Verbum, Directives Sources chrétiennes, 1 kilo de culture générale.
+
+Limites connues :
+- Leclercq (numérisation de 1907) : texte de la couche OCR d'origine, coquilles, figures non reprises, titres de sections approximatifs.
+- Wiley, Cocagnac : couche OCR d'origine, quelques coquilles ; Cocagnac découpé par ses titres courants.
+- Enns : traduction automatique d'origine ; les tableaux sont des images en anglais ; débuts de chapitres repérés par les bandeaux de titre.
+- Bulletin Dei Verbum : mise en page magazine, quelques passages mêlés.
+
+Non intégrés : fiche de cours Louvain (3 p., descriptif administratif), FP-2020press (illisible), doublon Focant.
+
+Disciplines encore sans cours : syntaxe, pragmatique, démonologie, catéchèse, parénèse, chronologie, sociologie (aucun PDF du dossier ne leur correspond).

@@ -32,8 +32,10 @@ PAGES = [i for i in range(first_p, last_p + 1) if i not in skip]
 def clean(t):
     t = unicodedata.normalize("NFC", t).replace("\u00ad", "").replace("\uf0b7", "•").replace("\uf0a7", "•").replace("\uf0d8", "➢")
     t = re.sub(r"[\ue000-\uf8ff]", "", t)
-    return re.sub(r"[ \t\u00a0]+", " ", t).strip()
+    t = re.sub(r"[ \t\u00a0]+", " ", t).strip()
+    return re.sub(r"(?<=[a-zà-ÿ])[-­] (?=[a-zà-ÿ])", "", t) if cfg.get("dehyph") else t
 
+def norm(t): return re.sub(r"[^a-z0-9]", "", unicodedata.normalize("NFD", t.lower()).encode("ascii", "ignore").decode())
 def ov(a, b, p=0): return not (a[2] + p < b[0] or b[2] + p < a[0] or a[3] + p < b[1] or b[3] + p < a[1])
 def merge(bs, p):
     bs = [list(b) + [1] for b in bs]; ch = True
@@ -72,6 +74,9 @@ for pi in PAGES:
     if mode in ("slides", "pageimg"):
         raw[pi] = []
         continue
+    if cfg.get("fakespaces"):  # spaces drawn on top of the next letter (hyphenation artefacts)
+        solid = {(round(c["x0"], 1), round(c["top"])) for c in pg.chars if c["text"] != " "}
+        pg = pg.filter(lambda o: not (o["object_type"] == "char" and o["text"] == " " and (round(o["x0"], 1), round(o["top"])) in solid))
     if mode == "ocr":
         import pytesseract
         im = pg.to_image(resolution=cfg.get("ocr_res", 220)).original
@@ -90,10 +95,12 @@ for pi in PAGES:
         raw[pi] = lines
     else:
         lines = []; W0, H0 = float(pg.width), float(pg.height)
-        ncol = cfg.get("columns", 1); mid = cfg.get("colsplit", 0.5) * W0
+        ncol = cfg.get("columns", 1)
+        if cfg.get("colsplit") == "auto" and pg.chars: mid = (min(c["x0"] for c in pg.chars) + max(c["x1"] for c in pg.chars)) / 2  # scans whose frame moves from page to page
+        else: mid = cfg.get("colsplit", 0.5) * W0
         parts = [(0, pg)] if ncol == 1 or pi in page_set(cfg.get("onecol")) else [(0, pg.crop((0, 0, mid, H0))), (1, pg.crop((mid, 0, W0, H0)))]
         for ci, part in parts:
-            try: tl = part.extract_text_lines()
+            try: tl = part.extract_text_lines(y_tolerance=cfg["ytol"]) if cfg.get("ytol") else part.extract_text_lines()
             except Exception: tl = []
             segs = []
             for ln in tl:
@@ -114,6 +121,7 @@ for pi in PAGES:
                             segs[k] = (ln, sc, True); ch = True
             for ln, cs, side in segs:
                 sz = collections.Counter(round(c["size"], 1) for c in cs).most_common(1)[0][0]
+                if cfg.get("ytol") and ln["text"].upper() == ln["text"]: sz = max(round(c["size"], 1) for c in cs)  # small capitals: the tall initials give the heading size
                 bold = sum(any(w in c["fontname"] for w in ("Bold", "Black", "Heavy", "bold", "Bd")) for c in cs) / len(cs)
                 lines.append(dict(top=ln["top"] + ci * H0, bottom=ln["bottom"] + ci * H0, rtop=ln["top"], rbottom=ln["bottom"], x0=ln["x0"] - ci * mid, x1=ln["x1"] - ci * mid, rx0=ln["x0"], rx1=ln["x1"], text=ln["text"], size=sz, bold=bold, side=side, colw=(mid if len(parts) > 1 else W0)))
         raw[pi] = lines
@@ -152,7 +160,7 @@ for pi in PAGES:
         regs = [r for r in merge(prims, 4) if r[4] >= cfg.get("minprims", 6) and r[2] - r[0] > 120 and r[3] - r[1] > 45 and (r[2] - r[0]) * (r[3] - r[1]) < 0.85 * W * H]
         for im in pg.images:
             a = (im["x1"] - im["x0"]) * (im["bottom"] - im["top"])
-            if cfg.get("minimg", 0.02) * W * H < a < cfg.get("maximg", 0.6) * W * H: regs.append([im["x0"], im["top"], im["x1"], im["bottom"], 1])
+            if cfg.get("minimg", 0.02) * W * H < a < cfg.get("maximg", 0.6) * W * H and im["bottom"] - im["top"] >= cfg.get("imgminh", 0): regs.append([im["x0"], im["top"], im["x1"], im["bottom"], 1])
         regs = merge([r[:4] for r in regs], 2)
         if str(pi) in cfg.get("dropimg", []): regs = []
         for r in regs:
@@ -198,6 +206,12 @@ print(f"{slug}: pages={len(PAGES)} body={body} tiers={[(t, tiers[t]) for t in or
 chs = [[cfg.get("first", "Introduction"), []]]
 per = ch_cfg.get("pages"); at = {int(k): v for k, v in ch_cfg.get("at", {}).items()}; seen_at = set()
 last_page = None; start_page = None; ch_h = None
+if at:  # a chapter that opens on a page without text (title plate) starts on the next page that has some
+    evp = sorted({e[0] for e in events}); at2 = {}
+    for k in sorted(at):
+        nxt = next((p for p in evp if p >= k), None)
+        if nxt is not None: at2[nxt] = (at2[nxt] + " · " + at[k]) if nxt in at2 else at[k]
+    at = at2
 for pi, top, k, v in events:
     if per:
         if start_page is None or (pi != last_page and PAGES.index(pi) % per == 0):
@@ -212,6 +226,8 @@ for pi, top, k, v in events:
     if k == "s": chs[-1][1].append(("p", v, pi, top)); continue
     if k == "q": chs[-1][1].append(("q", v, pi, top)); continue
     h = is_head(v); t = v["text"]
+    if at and chs[-1][1] and chs[-1][1][0][0] == "C" and chs[-1][1][0][2] == pi and all(x[0] == "C" for x in chs[-1][1]) and len(t) > 2 and norm(t) and norm(t) in norm(chs[-1][0]):
+        chs[-1][1].append(("C", "", pi, top)); continue
     is_ch = False
     if not per and not at:
         if ch_re: is_ch = bool(ch_re.search(t)) and (h is not None or ch_cfg.get("anyline"))
@@ -268,7 +284,7 @@ def build(items):
             elif re.search(r"[.:!?»”\"]$", cur) and v["x0"] > prev[1]["x0"] + 8 and round(prev[1]["x0"]) <= left + 3: newp = True
             elif re.search(r"[.!?»”]$", cur) and prev[1]["x1"] < prev[1]["W"] * cfg.get("shortline", 0.72): newp = True
         if newp: flush()
-        if cur.endswith("-") and t[:1].islower() and len(cur) > 1 and cur[-2].isalpha(): cur = cur[:-1] + t
+        if cur.endswith(("-", "‐")) and t[:1].islower() and len(cur) > 1 and cur[-2].isalpha(): cur = cur[:-1] + t
         else: cur = (cur + " " + t).strip()
         prev = it
     flush(True)
